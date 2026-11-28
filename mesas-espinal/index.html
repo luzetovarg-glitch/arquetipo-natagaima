@@ -138,7 +138,7 @@ function registro(){
     <h2>🪑 ¿En qué mesa está sentado?</h2>
     <p class="muted">Mire el número grande en la tarjeta de su mesa.</p>
     <div class="chips" id="mesa">${MESAS.map(m=>`<button class="chip" data-v="${m}" aria-pressed="false" style="min-width:64px;font-weight:900">${m}</button>`).join("")}</div>
-    <label class="check"><input type="checkbox" id="acepto"><span>Autorizo el tratamiento de mis datos personales solo para el registro de asistencia y la organización de esta jornada (Ley 1581 de 2012). No se usarán para otros fines.</span></label>
+    <label class="check"><input type="checkbox" id="acepto"><span>Autorizo el tratamiento de mis datos personales (nombre, cédula y el voto que haga en mi mesa) solo para el registro de asistencia y la organización de esta jornada (Ley 1581 de 2012). Solo los ve el equipo organizador y no se usarán para otros fines.</span></label>
     <div class="aviso" id="aviso"></div>
   </div>`;
   const map={nom:"nombre",ced:"cedula",cel:"celular",jun:"junta",sec:"sector",mun:"municipio"};
@@ -167,20 +167,24 @@ function voto(m){
   const clave="voto_"+m;
   if(ls(clave)) { app.innerHTML=`<div class="card"><span class="mesa-tag">Mesa ${m}</span><h2>✅ Desde este celular ya se votó en esta mesa.</h2><p class="big">Si está prestando el celular a otra persona de la mesa, toque el botón.</p></div>`;
     barra(`<button class="btn pri" id="otra">Votar otra persona</button>`); $("#otra").onclick=()=>{ ls(clave,null); voto(m); }; return; }
-  const o={tema:"",porque:"",problema:"",otro:"",alcance:"",urgencia:"",impacto:"",zona:""}; let paso=1;
+  const o={nombre:"",cedula:"",tema:"",porque:"",problema:"",otro:"",alcance:"",urgencia:"",impacto:"",zona:""}; let paso=1;
   const pasos=n=>`<div class="pasos">${[1,2,3].map(i=>`<span class="${i<=n?"on":""}"></span>`).join("")}</div>`;
   const head=`<span class="mesa-tag">🪑 Mesa ${m}</span>`;
   function draw(){
     window.scrollTo(0,0);
     if(paso===1){
-      app.innerHTML=pasos(1)+`<div class="card">${head}<h2>¿Cuál debe ser la prioridad número uno de El Espinal?</h2><p class="muted">Escoja <b>un solo</b> tema. El tema con más votos será el que trabaje su mesa.</p>
+      app.innerHTML=pasos(1)+`<div class="card">${head}<h2>👤 ¿Quién vota?</h2>
+        <label class="lbl" for="vnom">Nombres y apellidos *</label><input type="text" id="vnom" maxlength="80" autocomplete="name" value="${esc(o.nombre)}">
+        <label class="lbl" for="vced">Número de cédula *</label><input type="tel" id="vced" maxlength="15" inputmode="numeric" placeholder="Sin puntos" value="${esc(o.cedula)}">
+        <p class="muted">Use la misma cédula con la que se registró.</p></div>
+      <div class="card"><h2>¿Cuál debe ser la prioridad número uno de El Espinal?</h2><p class="muted">Escoja <b>un solo</b> tema. El tema con más votos será el que trabaje su mesa.</p>
         ${temaCards("tm",o.tema)}
         <label class="lbl" for="pq">¿Por qué escogió ese tema? *</label>
         <textarea id="pq" maxlength="500" placeholder="Cuéntelo con sus palabras">${esc(o.porque)}</textarea>
         <div class="aviso" id="aviso"></div></div>`;
-      bindTemas("tm",k=>{ if(o.tema!==k){o.problema="";o.otro="";} o.tema=k; }); $("#pq").oninput=e=>o.porque=e.target.value;
+      bindTemas("tm",k=>{ if(o.tema!==k){o.problema="";o.otro="";} o.tema=k; }); $("#pq").oninput=e=>o.porque=e.target.value; $("#vnom").oninput=e=>o.nombre=e.target.value; $("#vced").oninput=e=>o.cedula=e.target.value;
       barra(`<button class="btn pri" id="next">Seguir ▶</button>`);
-      $("#next").onclick=()=>{ if(!o.tema) return $("#aviso").textContent="✋ Escoja un tema."; if(o.porque.trim().length<3) return $("#aviso").textContent="✋ Cuéntenos por qué escogió ese tema."; paso=2; draw(); };
+      $("#next").onclick=()=>{ o.nombre=o.nombre.trim(); o.cedula=o.cedula.replace(/\D/g,""); if(!o.nombre) return $("#aviso").textContent="✋ Escriba su nombre completo (arriba)."; if(o.cedula.length<5) return $("#aviso").textContent="✋ Escriba su número de cédula (arriba)."; if(!o.tema) return $("#aviso").textContent="✋ Escoja un tema."; if(o.porque.trim().length<3) return $("#aviso").textContent="✋ Cuéntenos por qué escogió ese tema."; paso=2; draw(); };
     } else if(paso===2){
       const t=TEMAS[o.tema];
       app.innerHTML=pasos(2)+`<div class="card">${head}<h2>${t.e} Dentro de <i>${esc(t.n.toLowerCase())}</i>, ¿cuál es el problema más grave?</h2><p class="muted">Escoja uno.</p>
@@ -200,7 +204,7 @@ function voto(m){
         <label class="lbl" for="imp">¿Cómo afecta a la gente y al municipio? <span class="opt">(si quiere)</span></label>
         <textarea id="imp" maxlength="500">${esc(o.impacto)}</textarea>
         <label class="lbl">Usted vive en zona</label>${chips("zona",["Urbana","Rural"],o.zona)}
-        <p class="muted" style="margin-top:12px">🔒 Su voto es anónimo: no pedimos su nombre.</p>
+        <p class="muted" style="margin-top:12px">🔒 Su voto queda con su nombre y cédula. Solo lo ve el equipo organizador; en los resultados no aparecen nombres.</p>
         <div class="aviso" id="aviso"></div></div>`;
       bindChips("alc",()=>o.alcance,v=>o.alcance=v); bindChips("zona",()=>o.zona,v=>o.zona=v); $("#imp").oninput=e=>o.impacto=e.target.value;
       app.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{ o.urgencia=b.dataset.u; app.querySelectorAll("[data-u]").forEach(x=>x.setAttribute("aria-pressed",x===b)); });
@@ -209,7 +213,7 @@ function voto(m){
       $("#next").onclick=async()=>{
         if(!o.alcance||!o.urgencia||!o.zona) return $("#aviso").textContent="✋ Responda dónde pasa, qué tan urgente es y en qué zona vive.";
         $("#next").disabled=true; $("#next").textContent="Enviando…";
-        const ok=await enviar({tipo:"voto",id:uid(),municipio:JORNADA.municipio,jornada:JORNADA.id,mesa:+m,zona:o.zona==="Urbana"?"Urbano":"Rural",ronda:JORNADA.ronda,
+        const ok=await enviar({tipo:"voto",id:uid(),nombre:o.nombre,cedula:o.cedula,municipio:JORNADA.municipio,jornada:JORNADA.id,mesa:+m,zona:o.zona==="Urbana"?"Urbano":"Rural",ronda:JORNADA.ronda,
           tema:TEMAS[o.tema].n,problema:o.problema==="Otro problema"?"Otro: "+o.otro.trim():o.problema,porque:o.porque.trim(),alcance:o.alcance,urgencia:o.urgencia,impacto:o.impacto.trim()});
         ls(clave,1);
         listo("¡Gracias por su voto! 🙌","En unos minutos el facilitador les dice qué tema ganó en su mesa.",ok);
