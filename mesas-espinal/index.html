@@ -74,16 +74,16 @@
 const SHEETS_URL = "";
 
 const TEMAS = {
- vias:{n:"Calles y vías", c:"Vías", e:"🛣️", p:["Las vías de las veredas están en mal estado","Faltan calles pavimentadas en los barrios","Faltan puentes y placa huella","Faltan andenes, reductores y señales","El transporte es malo o no llega"]},
+ vias:{n:"Calles y vías", e:"🛣️", p:["Las vías de las veredas están en mal estado","Faltan calles pavimentadas en los barrios","Faltan puentes y placa huella","Faltan andenes, reductores y señales","El transporte es malo o no llega"]},
  seg:{n:"Seguridad", e:"🛡️", p:["Faltan cámaras y luz en las calles","Hay poca policía en el barrio o la vereda","Los jóvenes caen en las drogas","Roban en veredas y fincas (motos, ganado)","Peleas y problemas entre vecinos"]},
- jac:{n:"Fortalecimiento de las juntas", c:"Juntas", e:"🤝", p:["No tenemos salón comunal","A la junta le faltan sillas, sonido y computador","Los líderes necesitan capacitación","La junta no tiene proyectos para generar ingresos","Nos ocupan las zonas verdes y los lotes"]},
+ jac:{n:"Fortalecimiento de las juntas", e:"🤝", p:["No tenemos salón comunal","A la junta le faltan sillas, sonido y computador","Los líderes necesitan capacitación","La junta no tiene proyectos para generar ingresos","Nos ocupan las zonas verdes y los lotes"]},
  agua:{n:"Agua y luz", e:"💧", p:["Falta alumbrado público","No llega agua limpia todo el día","Falta alcantarillado","Se va mucho la luz","No hay internet en barrios y veredas","Falta gas en algunas casas"]},
- dep:{n:"Deporte y cultura", c:"Deporte", e:"⚽", p:["Las canchas y polideportivos están dañados","Faltan parques biosaludables","Faltan escuelas de deporte para niños","Falta apoyo a la música, la danza y la cultura","Faltan actividades para los jóvenes"]}
+ dep:{n:"Deporte y cultura", e:"⚽", p:["Las canchas y polideportivos están dañados","Faltan parques biosaludables","Faltan escuelas de deporte para niños","Falta apoyo a la música, la danza y la cultura","Faltan actividades para los jóvenes"]}
 };
-const MESAS = {"01":["vias","A"],"02":["vias","B"],"03":["seg","A"],"04":["seg","B"],"05":["jac","A"],"06":["jac","B"],"07":["agua","A"],"08":["agua","B"],"09":["dep","A"],"10":["dep","B"]};
-const mesaNombre = m => `Mesa ${m} · ${TEMAS[MESAS[m][0]].c||TEMAS[MESAS[m][0]].n} ${MESAS[m][1]}`;
-const URG = [["Puede esperar","🟢"],["Pronto","🟡"],["Urgente","🟠"],["Muy urgente","🔴"]];
-const DONDE = ["En los barrios","En las veredas","En los dos"];
+const MESAS = ["01","02","03","04","05","06","07","08","09","10"];
+const JORNADA = {municipio:"El Espinal", id:"ESP-R2", ronda:1};
+const URG = [["Bajo","🟢","Puede esperar"],["Medio","🟡","Pronto"],["Alto","🟠","Urgente"],["Crítico","🔴","¡Ya!"]];
+const ALCANCE = ["Sector urbano","Sector rural","Ambos sectores"];
 const CARGOS = ["Presidente(a)","Vicepresidente(a)","Secretario(a)","Tesorero(a)","Fiscal","Otro"];
 const POB = ["Niños","Jóvenes","Adultos mayores","Mujeres","Campesinos","Comerciantes","Personas con discapacidad","Toda la comunidad"];
 const ENT = ["Alcaldía","Gobierno Nacional","Policía","Empresas de servicios públicos","Cortolima","Concejo municipal","Asamblea del Tolima"];
@@ -103,108 +103,117 @@ async function enviar(f){
 async function pendientes(){ if(!SHEETS_URL) return; const c=ls("pendientes")||[]; if(!c.length) return; const q=[]; for(const f of c){ try{await post(f);}catch(e){q.push(f);} } ls("pendientes",q); }
 window.addEventListener("online",pendientes);
 
-function listo(titulo, texto, enviado, otra){
+function listo(titulo, texto, enviado){
   app.innerHTML=`<div class="hero"><h1>${titulo}</h1><p>${texto}</p></div>
    ${enviado?`<div class="ok">✅ ¡Quedó guardado!</div>`:`<div class="card"><h2>📶 No hay internet ahora</h2><p class="big">Tranquilo: quedó guardado en este celular y se enviará solo cuando vuelva la señal. Avísele a alguien del equipo.</p></div>`}`;
-  barra(otra?`<button class="btn pri" id="otra">${otra}</button>`:"");
-  if(otra) $("#otra").onclick=()=>{ location.hash=location.hash; ruta(true); };
+  barra("");
 }
-
-/* helpers de opciones */
 function chips(id, ops, sel, multi){ return `<div class="chips" id="${id}">${ops.map(o=>`<button class="chip" data-v="${esc(o)}" aria-pressed="${multi?(sel||[]).includes(o):sel===o}">${esc(o)}</button>`).join("")}</div>`; }
 function bindChips(id, get, set, multi){ document.querySelectorAll(`#${id} .chip`).forEach(b=>b.onclick=()=>{ const v=b.dataset.v;
   if(multi){ const a=get()||[]; const i=a.indexOf(v); i>=0?a.splice(i,1):a.push(v); set(a); b.setAttribute("aria-pressed",i<0); }
   else { set(v); document.querySelectorAll(`#${id} .chip`).forEach(x=>x.setAttribute("aria-pressed",x===b)); } }); }
+const temaCards=(id,sel)=>`<div class="grid" id="${id}">${Object.entries(TEMAS).map(([k,t])=>`<button class="tema" data-k="${k}" aria-pressed="${sel===k}"><span class="emo">${t.e}</span><span class="nom">${t.n}</span></button>`).join("")}</div>`;
+function bindTemas(id,set){ document.querySelectorAll(`#${id} .tema`).forEach(b=>b.onclick=()=>{ set(b.dataset.k); document.querySelectorAll(`#${id} .tema`).forEach(x=>x.setAttribute("aria-pressed",x===b)); }); }
 
-/* ===== 1. REGISTRO ===== */
+/* ===== 1. REGISTRO DE ASISTENCIA ===== */
 function registro(){
-  const r={nombre:"",celular:"",junta:"",cargo:"Presidente(a)",zona:"",mesa1:"",mesa2:"",acepto:false};
+  const r={nombre:"",cedula:"",celular:"",junta:"",cargo:"Presidente(a)",sector:"",zona:"",municipio:"El Espinal",mesa:"",acepto:false};
   app.innerHTML=`
-  <div class="hero"><h1>¡Bienvenido, líder! 👋</h1><p>Regístrese y escoja la mesa donde quiere trabajar hoy.</p></div>
+  <div class="hero"><h1>¡Bienvenido, líder! 👋</h1><p>Siéntese en una mesa que tenga sillas libres (9 por mesa) y regístrese aquí.</p></div>
   <div class="card">
     <h2>👤 Sus datos</h2>
-    <label class="lbl" for="nom">Nombre completo *</label><input type="text" id="nom" maxlength="80" autocomplete="name">
+    <label class="lbl" for="nom">Nombres y apellidos completos *</label><input type="text" id="nom" maxlength="80" autocomplete="name">
+    <label class="lbl" for="ced">Número de cédula *</label><input type="tel" id="ced" maxlength="15" inputmode="numeric" placeholder="Sin puntos">
     <label class="lbl" for="cel">Celular *</label><input type="tel" id="cel" maxlength="15" inputmode="numeric" autocomplete="tel">
-    <label class="lbl" for="jun">¿De qué junta es? (barrio o vereda) *</label><input type="text" id="jun" maxlength="80" placeholder="Ejemplo: Vereda Guadualejo">
-    <label class="lbl">Su cargo en la junta</label>${chips("cargo",CARGOS,r.cargo)}
-    <label class="lbl">Su junta es de *</label>${chips("zona",["Barrio","Vereda"],r.zona)}
   </div>
   <div class="card">
-    <h2>🪑 ¿En qué mesa quiere trabajar?</h2>
-    <p class="muted">Son los 5 temas que más votaron los presidentes en la primera reunión.</p>
-    <div class="grid" id="m1">${Object.entries(TEMAS).map(([k,t])=>`<button class="tema" data-k="${k}" aria-pressed="false"><span class="emo">${t.e}</span><span class="nom">${t.n}</span></button>`).join("")}</div>
-    <label class="lbl">Si esa mesa se llena, ¿cuál sería su segunda opción?</label>
-    <select id="m2"><option value="">Escoja una</option>${Object.values(TEMAS).map(t=>`<option>${t.n}</option>`).join("")}</select>
-    <label class="check"><input type="checkbox" id="acepto"><span>Autorizo el uso de mis datos solo para organizar esta jornada y contactarme sobre ella (Ley 1581 de 2012). No se usarán para otros fines.</span></label>
+    <h2>🏘️ Su junta</h2>
+    <label class="lbl" for="jun">Junta de Acción Comunal que representa *</label><input type="text" id="jun" maxlength="80" placeholder="Ejemplo: JAC Vereda Guadualejo">
+    <label class="lbl">Su cargo</label>${chips("cargo",CARGOS,r.cargo)}
+    <label class="lbl" for="sec">Barrio, vereda o sector *</label><input type="text" id="sec" maxlength="80">
+    <label class="lbl">Es zona *</label>${chips("zona",["Urbana","Rural"],r.zona)}
+    <label class="lbl" for="mun">Municipio *</label><input type="text" id="mun" maxlength="40" value="El Espinal">
+  </div>
+  <div class="card">
+    <h2>🪑 ¿En qué mesa está sentado?</h2>
+    <p class="muted">Mire el número grande en la tarjeta de su mesa.</p>
+    <div class="chips" id="mesa">${MESAS.map(m=>`<button class="chip" data-v="${m}" aria-pressed="false" style="min-width:64px;font-weight:900">${m}</button>`).join("")}</div>
+    <label class="check"><input type="checkbox" id="acepto"><span>Autorizo el tratamiento de mis datos personales solo para el registro de asistencia y la organización de esta jornada (Ley 1581 de 2012). No se usarán para otros fines.</span></label>
     <div class="aviso" id="aviso"></div>
   </div>`;
-  ["nom","cel","jun"].forEach(i=>$("#"+i).oninput=e=>r[{nom:"nombre",cel:"celular",jun:"junta"}[i]]=e.target.value);
-  bindChips("cargo",()=>r.cargo,v=>r.cargo=v); bindChips("zona",()=>r.zona,v=>r.zona=v);
-  document.querySelectorAll("#m1 .tema").forEach(b=>b.onclick=()=>{ r.mesa1=TEMAS[b.dataset.k].n; document.querySelectorAll("#m1 .tema").forEach(x=>x.setAttribute("aria-pressed",x===b)); });
-  $("#m2").onchange=e=>r.mesa2=e.target.value; $("#acepto").onchange=e=>r.acepto=e.target.checked;
+  const map={nom:"nombre",ced:"cedula",cel:"celular",jun:"junta",sec:"sector",mun:"municipio"};
+  Object.keys(map).forEach(i=>$("#"+i).oninput=e=>r[map[i]]=e.target.value);
+  bindChips("cargo",()=>r.cargo,v=>r.cargo=v); bindChips("zona",()=>r.zona,v=>r.zona=v); bindChips("mesa",()=>r.mesa,v=>r.mesa=v);
+  $("#acepto").onchange=e=>r.acepto=e.target.checked;
   barra(`<button class="btn pri" id="go">Registrarme ✅</button>`);
   $("#go").onclick=async()=>{
-    const av=$("#aviso"); r.nombre=r.nombre.trim(); r.junta=r.junta.trim(); r.celular=r.celular.replace(/\D/g,"");
-    if(!r.nombre||!r.junta) return av.textContent="✋ Escriba su nombre y su junta.";
+    const av=$("#aviso"); ["nombre","junta","sector","municipio"].forEach(k=>r[k]=r[k].trim()); r.cedula=r.cedula.replace(/\D/g,""); r.celular=r.celular.replace(/\D/g,"");
+    if(!r.nombre) return av.textContent="✋ Escriba su nombre completo.";
+    if(r.cedula.length<5) return av.textContent="✋ Escriba su número de cédula.";
     if(r.celular.length<7) return av.textContent="✋ Escriba su número de celular.";
-    if(!r.zona) return av.textContent="✋ Diga si su junta es de barrio o de vereda.";
-    if(!r.mesa1) return av.textContent="✋ Escoja la mesa donde quiere trabajar.";
+    if(!r.junta||!r.sector) return av.textContent="✋ Escriba su junta y su barrio o vereda.";
+    if(!r.zona) return av.textContent="✋ Diga si es zona urbana o rural.";
+    if(!r.mesa) return av.textContent="✋ Toque el número de su mesa.";
     if(!r.acepto) return av.textContent="✋ Marque la casilla de autorización.";
     $("#go").disabled=true; $("#go").textContent="Enviando…";
-    const ok=await enviar({tipo:"asistencia",id:uid(),nombre:r.nombre,celular:r.celular,junta:r.junta,cargo:r.cargo,zona:r.zona,mesa1:r.mesa1,mesa2:r.mesa2,acepto:"Sí"});
-    listo("¡Listo, ya está registrado! 🙌",`Vaya a una mesa de <b>${esc(r.mesa1)}</b>. Si ya está llena (9 personas), alguien del equipo le indica la otra.`,ok,"Registrar a otra persona");
+    const ok=await enviar({tipo:"asistencia",id:uid(),nombre:r.nombre,cedula:r.cedula,celular:r.celular,junta:r.junta,cargo:r.cargo,sector:r.sector,zona:r.zona==="Urbana"?"Urbano":"Rural",municipio:r.municipio||"El Espinal",mesa:+r.mesa,acepto:"Sí"});
+    listo("¡Listo, ya está registrado! 🙌",`Quédese en la <b>mesa ${esc(r.mesa)}</b>. En unos minutos todos votan el tema de la mesa.`,ok);
+    barra(`<button class="btn pri" id="otra">Registrar a otra persona</button>`); $("#otra").onclick=registro;
   };
 }
 
-/* ===== 2. OPINIÓN INDIVIDUAL (mesa fija por QR) ===== */
-function opinion(m){
-  const [tk]=MESAS[m], t=TEMAS[tk], clave="op_"+m;
-  if(ls(clave)) { app.innerHTML=`<div class="card"><span class="mesa-tag">${esc(mesaNombre(m))}</span><h2>✅ Desde este celular ya se envió una opinión de esta mesa.</h2><p class="big">Si está prestando el celular a otra persona de la mesa, toque el botón.</p></div>`;
-    barra(`<button class="btn pri" id="otra">Votar otra persona</button>`); $("#otra").onclick=()=>{ ls(clave,null); opinion(m); }; return; }
-  const o={problema:"",otro:"",donde:"",urgencia:"",porque:"",propone:"",zona:""}; let paso=1;
+/* ===== 2. VOTO INDIVIDUAL (mesa fija por QR) ===== */
+function voto(m){
+  const clave="voto_"+m;
+  if(ls(clave)) { app.innerHTML=`<div class="card"><span class="mesa-tag">Mesa ${m}</span><h2>✅ Desde este celular ya se votó en esta mesa.</h2><p class="big">Si está prestando el celular a otra persona de la mesa, toque el botón.</p></div>`;
+    barra(`<button class="btn pri" id="otra">Votar otra persona</button>`); $("#otra").onclick=()=>{ ls(clave,null); voto(m); }; return; }
+  const o={tema:"",porque:"",problema:"",otro:"",alcance:"",urgencia:"",impacto:"",zona:""}; let paso=1;
   const pasos=n=>`<div class="pasos">${[1,2,3].map(i=>`<span class="${i<=n?"on":""}"></span>`).join("")}</div>`;
+  const head=`<span class="mesa-tag">🪑 Mesa ${m}</span>`;
   function draw(){
     window.scrollTo(0,0);
-    const head=`<span class="mesa-tag">${t.e} ${esc(mesaNombre(m))}</span>`;
     if(paso===1){
-      app.innerHTML=pasos(1)+`<div class="card">${head}<h2>¿Cuál es el problema más grave de <i>${esc(t.n.toLowerCase())}</i> en El Espinal?</h2><p class="muted">Escoja uno.</p>
+      app.innerHTML=pasos(1)+`<div class="card">${head}<h2>¿Cuál debe ser la prioridad número uno de El Espinal?</h2><p class="muted">Escoja <b>un solo</b> tema. El tema con más votos será el que trabaje su mesa.</p>
+        ${temaCards("tm",o.tema)}
+        <label class="lbl" for="pq">¿Por qué escogió ese tema? *</label>
+        <textarea id="pq" maxlength="500" placeholder="Cuéntelo con sus palabras">${esc(o.porque)}</textarea>
+        <div class="aviso" id="aviso"></div></div>`;
+      bindTemas("tm",k=>{ if(o.tema!==k){o.problema="";o.otro="";} o.tema=k; }); $("#pq").oninput=e=>o.porque=e.target.value;
+      barra(`<button class="btn pri" id="next">Seguir ▶</button>`);
+      $("#next").onclick=()=>{ if(!o.tema) return $("#aviso").textContent="✋ Escoja un tema."; if(o.porque.trim().length<3) return $("#aviso").textContent="✋ Cuéntenos por qué escogió ese tema."; paso=2; draw(); };
+    } else if(paso===2){
+      const t=TEMAS[o.tema];
+      app.innerHTML=pasos(2)+`<div class="card">${head}<h2>${t.e} Dentro de <i>${esc(t.n.toLowerCase())}</i>, ¿cuál es el problema más grave?</h2><p class="muted">Escoja uno.</p>
         ${t.p.concat(["Otro problema"]).map(p=>`<button class="opc" data-p="${esc(p)}" aria-pressed="${o.problema===p}"><span class="box">${o.problema===p?"✓":""}</span><span>${esc(p)}</span></button>`).join("")}
         <div id="otroBox" class="${o.problema==="Otro problema"?"":"hidden"}"><label class="lbl" for="otro">¿Cuál?</label><input type="text" id="otro" maxlength="120" value="${esc(o.otro)}"></div>
         <div class="aviso" id="aviso"></div></div>`;
       app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ o.problema=b.dataset.p; draw(); if(o.problema==="Otro problema") $("#otro").focus(); });
       if($("#otro")) $("#otro").oninput=e=>o.otro=e.target.value;
-      barra(`<button class="btn pri" id="next">Seguir ▶</button>`);
-      $("#next").onclick=()=>{ if(!o.problema) return $("#aviso").textContent="✋ Escoja un problema."; if(o.problema==="Otro problema"&&!o.otro.trim()) return $("#aviso").textContent="✋ Escriba cuál es el problema."; paso=2; draw(); };
-    } else if(paso===2){
-      app.innerHTML=pasos(2)+`<div class="card">${head}
-        <label class="lbl">¿Dónde pasa más este problema?</label>${chips("donde",DONDE,o.donde)}
-        <label class="lbl">¿Qué tan urgente es?</label>
-        ${URG.map(([u,e])=>`<button class="opc" data-u="${u}" aria-pressed="${o.urgencia===u}"><span class="emo">${e}</span><span>${u}</span></button>`).join("")}
-        <label class="lbl">Usted vive en</label>${chips("zona",["Barrio","Vereda"],o.zona)}
-        <div class="aviso" id="aviso"></div></div>`;
-      bindChips("donde",()=>o.donde,v=>o.donde=v); bindChips("zona",()=>o.zona,v=>o.zona=v);
-      app.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{ o.urgencia=b.dataset.u; app.querySelectorAll("[data-u]").forEach(x=>x.setAttribute("aria-pressed",x===b)); });
       barra(`<button class="btn sec" id="back">◀ Atrás</button><button class="btn pri" id="next">Seguir ▶</button>`);
       $("#back").onclick=()=>{paso=1;draw();};
-      $("#next").onclick=()=>{ if(!o.donde||!o.urgencia||!o.zona) return $("#aviso").textContent="✋ Responda las tres preguntas."; paso=3; draw(); };
+      $("#next").onclick=()=>{ if(!o.problema) return $("#aviso").textContent="✋ Escoja un problema."; if(o.problema==="Otro problema"&&!o.otro.trim()) return $("#aviso").textContent="✋ Escriba cuál es el problema."; paso=3; draw(); };
     } else {
       app.innerHTML=pasos(3)+`<div class="card">${head}
-        <label class="lbl" for="pq">¿Por qué es tan importante resolverlo? *</label>
-        <textarea id="pq" maxlength="500" placeholder="Cuéntelo con sus palabras">${esc(o.porque)}</textarea>
-        <label class="lbl" for="pr">¿Qué propone para solucionarlo? <span class="opt">(si quiere)</span></label>
-        <textarea id="pr" maxlength="500" placeholder="Su idea">${esc(o.propone)}</textarea>
-        <p class="muted" style="margin-top:12px">🔒 Su opinión es anónima: no pedimos su nombre.</p>
+        <label class="lbl">¿Dónde pasa más este problema?</label>${chips("alc",ALCANCE,o.alcance)}
+        <label class="lbl">¿Qué tan urgente es?</label>
+        ${URG.map(([u,e,txt])=>`<button class="opc" data-u="${u}" aria-pressed="${o.urgencia===u}"><span class="emo">${e}</span><span><b>${u}</b> · ${txt}</span></button>`).join("")}
+        <label class="lbl" for="imp">¿Cómo afecta a la gente y al municipio? <span class="opt">(si quiere)</span></label>
+        <textarea id="imp" maxlength="500">${esc(o.impacto)}</textarea>
+        <label class="lbl">Usted vive en zona</label>${chips("zona",["Urbana","Rural"],o.zona)}
+        <p class="muted" style="margin-top:12px">🔒 Su voto es anónimo: no pedimos su nombre.</p>
         <div class="aviso" id="aviso"></div></div>`;
-      $("#pq").oninput=e=>o.porque=e.target.value; $("#pr").oninput=e=>o.propone=e.target.value;
-      barra(`<button class="btn sec" id="back">◀ Atrás</button><button class="btn pri" id="next">Enviar ✅</button>`);
+      bindChips("alc",()=>o.alcance,v=>o.alcance=v); bindChips("zona",()=>o.zona,v=>o.zona=v); $("#imp").oninput=e=>o.impacto=e.target.value;
+      app.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{ o.urgencia=b.dataset.u; app.querySelectorAll("[data-u]").forEach(x=>x.setAttribute("aria-pressed",x===b)); });
+      barra(`<button class="btn sec" id="back">◀ Atrás</button><button class="btn pri" id="next">Votar ✅</button>`);
       $("#back").onclick=()=>{paso=2;draw();};
       $("#next").onclick=async()=>{
-        if(o.porque.trim().length<3) return $("#aviso").textContent="✋ Cuéntenos por qué es importante.";
+        if(!o.alcance||!o.urgencia||!o.zona) return $("#aviso").textContent="✋ Responda dónde pasa, qué tan urgente es y en qué zona vive.";
         $("#next").disabled=true; $("#next").textContent="Enviando…";
-        const ok=await enviar({tipo:"opinion",id:uid(),mesa:+m,mesaNombre:mesaNombre(m),tema:t.n,problema:o.problema==="Otro problema"?"Otro":o.problema,otro:o.otro.trim(),donde:o.donde,urgencia:o.urgencia,porque:o.porque.trim(),propone:o.propone.trim(),zona:o.zona});
+        const ok=await enviar({tipo:"voto",id:uid(),municipio:JORNADA.municipio,jornada:JORNADA.id,mesa:+m,zona:o.zona==="Urbana"?"Urbano":"Rural",ronda:JORNADA.ronda,
+          tema:TEMAS[o.tema].n,problema:o.problema==="Otro problema"?"Otro: "+o.otro.trim():o.problema,porque:o.porque.trim(),alcance:o.alcance,urgencia:o.urgencia,impacto:o.impacto.trim()});
         ls(clave,1);
-        listo("¡Gracias por su opinión! 🙌","Ahora trabajemos todos juntos en la mesa.",ok);
-        barra(`<button class="btn sec" style="flex:1" id="otra2">Prestar el celular a otra persona</button>`); $("#otra2").onclick=()=>{ ls(clave,null); opinion(m); };
+        listo("¡Gracias por su voto! 🙌","En unos minutos el facilitador les dice qué tema ganó en su mesa.",ok);
+        barra(`<button class="btn sec" style="flex:1" id="otra2">Prestar el celular a otra persona</button>`); $("#otra2").onclick=()=>{ ls(clave,null); voto(m); };
       };
     }
   }
@@ -213,62 +222,72 @@ function opinion(m){
 
 /* ===== 3. FICHA DE LA MESA (solo el relator) ===== */
 function ficha(m){
-  const [tk]=MESAS[m], t=TEMAS[tk], clave="ficha_"+m;
-  const f=Object.assign({vocero:"",relator:"",personas:"",problema:"",detalle:"",sectores:"",c1:"",c2:"",c3:"",consecuencias:"",poblacion:[],s1:"",s2:"",s3:"",gobernacion:"",entidades:[],junta:"",mensaje:""}, ls(clave+"_borrador")||{});
+  const clave="ficha_"+m;
+  const f=Object.assign({tema:"",empate:"",resolvio:"",justif:"",vocero:"",relator:"",personas:"",problema:"",detalle:"",sectores:"",c1:"",c2:"",c3:"",consecuencias:"",poblacion:[],s1:"",s2:"",s3:"",gobernacion:"",entidades:[],junta:"",mensaje:""}, ls(clave+"_borrador")||{});
   const guardar=()=>ls(clave+"_borrador",f);
   const inp=(k,lbl,ph="",req=false,ta=false)=>`<label class="lbl" for="${k}">${lbl}${req?" *":' <span class="opt">(si tienen)</span>'}</label>${ta?`<textarea id="${k}" maxlength="600" placeholder="${esc(ph)}">${esc(f[k])}</textarea>`:`<input type="text" id="${k}" maxlength="200" placeholder="${esc(ph)}" value="${esc(f[k])}">`}`;
+  const probs=()=>f.tema?TEMAS[f.tema].p.concat(["Otro problema"]):[];
   app.innerHTML=`
-  <div class="card"><span class="mesa-tag">${t.e} ${esc(mesaNombre(m))}</span>
+  <div class="card"><span class="mesa-tag">🪑 Mesa ${m}</span>
     <h2>📝 Ficha de la mesa</h2><p class="big">La llena <b>solo el relator</b>, una vez, con lo que acordó toda la mesa.</p>
     <p class="muted">Lo que escriba se guarda en este celular mientras termina.</p></div>
-  <div class="card"><div class="sec-t">1 · Quiénes</div>
+  <div class="card"><div class="sec-t">1 · El tema de la mesa</div>
+    <label class="lbl">¿Qué tema escogió la mesa? *</label>${temaCards("tm",f.tema)}
+    <label class="lbl">¿Hubo empate en la votación? *</label>${chips("emp",["No","Sí"],f.empate)}
+    <div id="resBox" class="${f.empate==="Sí"?"":"hidden"}"><label class="lbl">¿Cómo se resolvió?</label>${chips("res",["Segunda votación a mano alzada","Tema más votado en todo el salón"],f.resolvio)}</div>
+    ${inp("justif","¿Por qué la mesa escogió este tema?","",true,true)}</div>
+  <div class="card"><div class="sec-t">2 · Quiénes</div>
     ${inp("vocero","Nombre del vocero","",true)}${inp("relator","Nombre del relator","",true)}
     <label class="lbl" for="personas">¿Cuántas personas trabajaron en la mesa? *</label>
     <select id="personas"><option value="">Escoja</option>${Array.from({length:14},(_,i)=>`<option ${+f.personas===i+1?"selected":""}>${i+1}</option>`).join("")}</select></div>
-  <div class="card"><div class="sec-t">2 · El problema</div>
-    <label class="lbl">¿Cuál es el problema principal que escogió la mesa? *</label>
-    ${t.p.concat(["Otro problema"]).map(p=>`<button class="opc" data-p="${esc(p)}" aria-pressed="${f.problema===p}"><span class="box">${f.problema===p?"✓":""}</span><span>${esc(p)}</span></button>`).join("")}
+  <div class="card"><div class="sec-t">3 · El problema</div>
+    <label class="lbl">¿Cuál es el problema principal? *</label><div id="probs"></div>
     ${inp("detalle","Explíquelo en pocas palabras","¿Qué pasa exactamente?",true,true)}
     ${inp("sectores","¿En qué barrios o veredas pasa más?","Ejemplo: Guadualejo, Santa Rosa, Chicoral",true)}</div>
-  <div class="card"><div class="sec-t">3 · ¿Por qué pasa?</div>
+  <div class="card"><div class="sec-t">4 · ¿Por qué pasa?</div>
     ${inp("c1","Causa 1","",true)}${inp("c2","Causa 2")}${inp("c3","Causa 3")}
     ${inp("consecuencias","¿Qué consecuencias trae para la gente?","",true,true)}
     <label class="lbl">¿A quiénes afecta más?</label>${chips("pob",POB,f.poblacion,true)}</div>
-  <div class="card"><div class="sec-t">4 · Soluciones</div>
+  <div class="card"><div class="sec-t">5 · Soluciones</div>
     ${inp("s1","Solución 1","",true)}${inp("s2","Solución 2")}${inp("s3","Solución 3")}
     ${inp("gobernacion","¿Qué puede hacer la Gobernación del Tolima?","",true,true)}
     <label class="lbl">¿Qué otras entidades deberían ayudar?</label>${chips("ent",ENT,f.entidades,true)}
     ${inp("junta","¿Qué pone la junta? (su compromiso)","Ejemplo: mano de obra, veeduría, convocar a la comunidad",true,true)}</div>
-  <div class="card"><div class="sec-t">5 · Mensaje para Óscar</div>
+  <div class="card"><div class="sec-t">6 · Conclusión</div>
     ${inp("mensaje","En una frase: ¿qué le quiere decir la mesa a Óscar Barreto?","",true)}
     <div class="aviso" id="aviso"></div></div>`;
-  ["vocero","relator","detalle","sectores","c1","c2","c3","consecuencias","s1","s2","s3","gobernacion","junta","mensaje"].forEach(k=>$("#"+k).oninput=e=>{f[k]=e.target.value;guardar();});
+  function drawProbs(){ $("#probs").innerHTML=f.tema?probs().map(p=>`<button class="opc" data-p="${esc(p)}" aria-pressed="${f.problema===p}"><span class="box">${f.problema===p?"✓":""}</span><span>${esc(p)}</span></button>`).join(""):`<p class="muted">Primero escoja el tema de la mesa (arriba).</p>`;
+    app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ f.problema=b.dataset.p; guardar(); drawProbs(); }); }
+  drawProbs();
+  bindTemas("tm",k=>{ if(f.tema!==k) f.problema=""; f.tema=k; guardar(); drawProbs(); });
+  bindChips("emp",()=>f.empate,v=>{f.empate=v; if(v==="No") f.resolvio=""; guardar(); $("#resBox").classList.toggle("hidden",v!=="Sí");});
+  bindChips("res",()=>f.resolvio,v=>{f.resolvio=v;guardar();});
+  ["justif","vocero","relator","detalle","sectores","c1","c2","c3","consecuencias","s1","s2","s3","gobernacion","junta","mensaje"].forEach(k=>$("#"+k).oninput=e=>{f[k]=e.target.value;guardar();});
   $("#personas").onchange=e=>{f.personas=e.target.value;guardar();};
-  app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ f.problema=b.dataset.p; guardar(); app.querySelectorAll("[data-p]").forEach(x=>{const on=x===b; x.setAttribute("aria-pressed",on); x.querySelector(".box").textContent=on?"✓":"";}); });
   bindChips("pob",()=>f.poblacion,v=>{f.poblacion=v;guardar();},true); bindChips("ent",()=>f.entidades,v=>{f.entidades=v;guardar();},true);
+  let confirmar=false;
   barra(`<button class="btn pri" id="go">Enviar ficha de la mesa ✅</button>`);
   $("#go").onclick=async()=>{
-    const req={vocero:"el vocero",relator:"el relator",personas:"cuántas personas",problema:"el problema principal",detalle:"la explicación del problema",sectores:"los barrios o veredas",c1:"la causa 1",consecuencias:"las consecuencias",s1:"la solución 1",gobernacion:"qué puede hacer la Gobernación",junta:"qué pone la junta",mensaje:"el mensaje para Óscar"};
+    const req={tema:"el tema de la mesa",empate:"si hubo empate",justif:"por qué escogieron el tema",vocero:"el vocero",relator:"el relator",personas:"cuántas personas",problema:"el problema principal",detalle:"la explicación del problema",sectores:"los barrios o veredas",c1:"la causa 1",consecuencias:"las consecuencias",s1:"la solución 1",gobernacion:"qué puede hacer la Gobernación",junta:"qué pone la junta",mensaje:"la conclusión para Óscar"};
     const falta=Object.keys(req).find(k=>!String(f[k]).trim());
     if(falta) return $("#aviso").textContent="✋ Falta "+req[falta]+".";
-    if(ls(clave+"_enviada")&&!confirmar) { confirmar=true; return $("#aviso").textContent="⚠️ Esta mesa ya envió una ficha desde este celular. Si es una corrección, toque Enviar otra vez."; }
+    if(f.empate==="Sí"&&!f.resolvio) return $("#aviso").textContent="✋ Diga cómo se resolvió el empate.";
+    if(ls(clave+"_enviada")&&!confirmar){ confirmar=true; return $("#aviso").textContent="⚠️ Esta mesa ya envió una ficha desde este celular. Si es una corrección, toque Enviar otra vez."; }
     $("#go").disabled=true; $("#go").textContent="Enviando…";
-    const ok=await enviar({tipo:"ficha",id:uid(),mesa:+m,mesaNombre:mesaNombre(m),tema:t.n,vocero:f.vocero.trim(),relator:f.relator.trim(),personas:f.personas,
+    const ok=await enviar({tipo:"ficha",id:uid(),mesa:+m,tema:TEMAS[f.tema].n,empate:f.empate,resolvio:f.resolvio,justif:f.justif.trim(),vocero:f.vocero.trim(),relator:f.relator.trim(),personas:f.personas,
       problema:(f.problema==="Otro problema"?"Otro":f.problema)+": "+f.detalle.trim(),sectores:f.sectores.trim(),c1:f.c1.trim(),c2:f.c2.trim(),c3:f.c3.trim(),consecuencias:f.consecuencias.trim(),
       poblacion:f.poblacion.join("; "),s1:f.s1.trim(),s2:f.s2.trim(),s3:f.s3.trim(),gobernacion:f.gobernacion.trim(),entidades:f.entidades.join("; "),junta:f.junta.trim(),mensaje:f.mensaje.trim()});
     ls(clave+"_enviada",1);
     listo("¡Ficha enviada! 🙌","Gracias, relator. Ahora el vocero prepara la presentación de la mesa.",ok);
   };
-  let confirmar=false;
 }
 
 /* ===== RUTAS ===== */
 function ruta(){
-  barra(""); const h=location.hash.replace("#","");
-  let m;
+  barra(""); const h=location.hash.replace("#",""); let m;
   if(h==="registro") return registro();
-  if((m=h.match(/^opinion-(\d\d)$/))&&MESAS[m[1]]) return opinion(m[1]);
-  if((m=h.match(/^ficha-(\d\d)$/))&&MESAS[m[1]]) return ficha(m[1]);
+  if((m=h.match(/^voto-(\d\d)$/))&&MESAS.includes(m[1])) return voto(m[1]);
+  if((m=h.match(/^ficha-(\d\d)$/))&&MESAS.includes(m[1])) return ficha(m[1]);
   app.innerHTML=`<div class="hero"><img alt="" src="data:image/png;base64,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"><h1>Mesas de trabajo</h1><p>Escanee el código QR que está en su mesa.</p></div>
     <div class="card menu"><a class="btn azul" href="#registro">Registrarme</a></div>`;
 }

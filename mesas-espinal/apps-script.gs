@@ -7,9 +7,9 @@
  *   Ejecutar como: Yo   ·   Quién tiene acceso: Cualquier usuario
  *
  * Qué hace: recibe lo que envía la página de las mesas y lo guarda así:
- *   - Registro de asistencia  → hoja PRIVADA "Asistencia" (otro archivo)
- *   - Opinión individual      → pestaña "Opiniones" (anónima)
- *   - Ficha de la mesa        → pestaña "Fichas_Mesas"
+ *   - Registro de asistencia (con cédula) → hoja PRIVADA "Asistencia" (otro archivo)
+ *   - Voto individual de cada mesa         → pestaña "Votos" (anónima)
+ *   - Ficha de la mesa (relator)           → pestaña "Conclusiones"
  * Nunca guarda dos veces el mismo envío (usa el ID de cada respuesta).
  */
 const ID_ASISTENCIA = '1GDN9XpKMX96tqklHMCdOyRx_S0FLefC1bM6yEVTtgF4'; // archivo privado de asistencia
@@ -24,23 +24,23 @@ function doPost(e) {
 
     if (d.tipo === 'asistencia') {
       const sh = SpreadsheetApp.openById(ID_ASISTENCIA).getSheetByName('Asistencia');
-      if (yaExiste(sh, 10, id)) return salida({ ok: true, repetido: true });
-      sh.appendRow([ahora, limpiar(d.nombre), "'" + limpiar(d.celular), limpiar(d.junta), limpiar(d.cargo),
-        limpiar(d.zona), limpiar(d.mesa1), limpiar(d.mesa2), limpiar(d.acepto), id]);
+      if (yaExiste(sh, 12, id)) return salida({ ok: true, repetido: true });
+      sh.appendRow([ahora, limpiar(d.nombre), limpiar(d.cedula), limpiar(d.celular), limpiar(d.junta), limpiar(d.cargo),
+        limpiar(d.sector), limpiar(d.zona), limpiar(d.municipio), Number(d.mesa), limpiar(d.acepto), id]);
 
-    } else if (d.tipo === 'opinion') {
-      const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Opiniones');
+    } else if (d.tipo === 'voto') {
+      const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Votos');
       if (yaExiste(sh, 1, id)) return salida({ ok: true, repetido: true });
-      sh.appendRow([id, ahora, Number(d.mesa), limpiar(d.mesaNombre), limpiar(d.tema), limpiar(d.problema),
-        limpiar(d.otro), limpiar(d.donde), limpiar(d.urgencia), limpiar(d.porque), limpiar(d.propone), limpiar(d.zona)]);
+      sh.appendRow([id, ahora, limpiar(d.municipio), limpiar(d.jornada), Number(d.mesa), limpiar(d.zona), Number(d.ronda),
+        limpiar(d.tema), limpiar(d.problema), limpiar(d.porque), limpiar(d.alcance), limpiar(d.urgencia), limpiar(d.impacto)]);
 
     } else if (d.tipo === 'ficha') {
-      const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Fichas_Mesas');
+      const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Conclusiones');
       if (yaExiste(sh, 1, id)) return salida({ ok: true, repetido: true });
-      sh.appendRow([id, ahora, Number(d.mesa), limpiar(d.mesaNombre), limpiar(d.tema), limpiar(d.vocero),
-        limpiar(d.relator), limpiar(d.personas), limpiar(d.problema), limpiar(d.sectores), limpiar(d.c1),
-        limpiar(d.c2), limpiar(d.c3), limpiar(d.consecuencias), limpiar(d.poblacion), limpiar(d.s1),
-        limpiar(d.s2), limpiar(d.s3), limpiar(d.gobernacion), limpiar(d.entidades), limpiar(d.junta), limpiar(d.mensaje)]);
+      sh.appendRow([id, ahora, Number(d.mesa), limpiar(d.tema), limpiar(d.empate), limpiar(d.resolvio), limpiar(d.justif),
+        limpiar(d.vocero), limpiar(d.relator), limpiar(d.personas), limpiar(d.problema), limpiar(d.sectores),
+        limpiar(d.c1), limpiar(d.c2), limpiar(d.c3), limpiar(d.consecuencias), limpiar(d.poblacion),
+        limpiar(d.s1), limpiar(d.s2), limpiar(d.s3), limpiar(d.gobernacion), limpiar(d.entidades), limpiar(d.junta), limpiar(d.mensaje)]);
 
     } else {
       return salida({ ok: false, error: 'tipo desconocido' });
