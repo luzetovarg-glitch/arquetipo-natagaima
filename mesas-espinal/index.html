@@ -95,17 +95,25 @@ function barra(h){ $("#barraIn").innerHTML=h; $("#barra").classList.toggle("hidd
 function ls(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||"null"); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
 
 /* ===== ENVÍO A LA HOJA (con cola si no hay internet) ===== */
-async function post(f){ await fetch(SHEETS_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(f)}); }
+/* Solo se da por enviado cuando la hoja responde "ok". Si no, se guarda en el celular y se reintenta solo. */
+async function post(f){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),150000);
+  try{
+    const r=await fetch(SHEETS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(f),signal:ctl.signal});
+    const j=await r.json(); if(!j||!j.ok) throw new Error(j&&j.error||"sin respuesta");
+  } finally { clearTimeout(t); }
+}
 async function enviar(f){
   if(!SHEETS_URL) return false;
-  try{ await post(f); return true; }catch(e){ const c=ls("pendientes")||[]; c.push(f); ls("pendientes",c); return false; }
+  for(let i=0;i<2;i++){ try{ await post(f); return true; }catch(e){ await new Promise(r=>setTimeout(r,3000)); } }
+  const c=ls("pendientes")||[]; if(!c.some(x=>x.id===f.id)) c.push(f); ls("pendientes",c); return false;
 }
 async function pendientes(){ if(!SHEETS_URL) return; const c=ls("pendientes")||[]; if(!c.length) return; const q=[]; for(const f of c){ try{await post(f);}catch(e){q.push(f);} } ls("pendientes",q); }
-window.addEventListener("online",pendientes);
+window.addEventListener("online",pendientes); setInterval(pendientes,30000);
 
 function listo(titulo, texto, enviado){
   app.innerHTML=`<div class="hero"><h1>${titulo}</h1><p>${texto}</p></div>
-   ${enviado?`<div class="ok">✅ ¡Quedó guardado!</div>`:`<div class="card"><h2>📶 No hay internet ahora</h2><p class="big">Tranquilo: quedó guardado en este celular y se enviará solo cuando vuelva la señal. Avísele a alguien del equipo.</p></div>`}`;
+   ${enviado?`<div class="ok">✅ ¡Quedó guardado!</div>`:`<div class="card"><h2>📶 Todavía no se pudo enviar</h2><p class="big">Tranquilo: quedó guardado en este celular y se enviará solo en unos segundos. No cierre esta página y avísele a alguien del equipo.</p></div>`}`;
   barra("");
 }
 function chips(id, ops, sel, multi){ return `<div class="chips" id="${id}">${ops.map(o=>`<button class="chip" data-v="${esc(o)}" aria-pressed="${multi?(sel||[]).includes(o):sel===o}">${esc(o)}</button>`).join("")}</div>`; }
@@ -155,7 +163,7 @@ function registro(){
     if(!r.zona) return av.textContent="✋ Diga si es zona urbana o rural.";
     if(!r.mesa) return av.textContent="✋ Toque el número de su mesa.";
     if(!r.acepto) return av.textContent="✋ Marque la casilla de autorización.";
-    $("#go").disabled=true; $("#go").textContent="Enviando…";
+    $("#go").disabled=true; $("#go").textContent="Enviando… espere un momento";
     const ok=await enviar({tipo:"asistencia",id:uid(),nombre:r.nombre,cedula:r.cedula,celular:r.celular,junta:r.junta,cargo:r.cargo,sector:r.sector,zona:r.zona==="Urbana"?"Urbano":"Rural",municipio:r.municipio||"El Espinal",mesa:+r.mesa,acepto:"Sí"});
     listo("¡Listo, ya está registrado! 🙌",`Quédese en la <b>mesa ${esc(r.mesa)}</b>. En unos minutos todos votan el tema de la mesa.`,ok);
     barra(`<button class="btn pri" id="otra">Registrar a otra persona</button>`); $("#otra").onclick=registro;
@@ -212,7 +220,7 @@ function voto(m){
       $("#back").onclick=()=>{paso=2;draw();};
       $("#next").onclick=async()=>{
         if(!o.alcance||!o.urgencia||!o.zona) return $("#aviso").textContent="✋ Responda dónde pasa, qué tan urgente es y en qué zona vive.";
-        $("#next").disabled=true; $("#next").textContent="Enviando…";
+        $("#next").disabled=true; $("#next").textContent="Enviando… espere un momento";
         const ok=await enviar({tipo:"voto",id:uid(),nombre:o.nombre,cedula:o.cedula,municipio:JORNADA.municipio,jornada:JORNADA.id,mesa:+m,zona:o.zona==="Urbana"?"Urbano":"Rural",ronda:JORNADA.ronda,
           tema:TEMAS[o.tema].n,problema:o.problema==="Otro problema"?"Otro: "+o.otro.trim():o.problema,porque:o.porque.trim(),alcance:o.alcance,urgencia:o.urgencia,impacto:o.impacto.trim()});
         ls(clave,1);
@@ -277,7 +285,7 @@ function ficha(m){
     if(falta) return $("#aviso").textContent="✋ Falta "+req[falta]+".";
     if(f.empate==="Sí"&&!f.resolvio) return $("#aviso").textContent="✋ Diga cómo se resolvió el empate.";
     if(ls(clave+"_enviada")&&!confirmar){ confirmar=true; return $("#aviso").textContent="⚠️ Esta mesa ya envió una ficha desde este celular. Si es una corrección, toque Enviar otra vez."; }
-    $("#go").disabled=true; $("#go").textContent="Enviando…";
+    $("#go").disabled=true; $("#go").textContent="Enviando… espere un momento";
     const ok=await enviar({tipo:"ficha",id:uid(),mesa:+m,tema:TEMAS[f.tema].n,empate:f.empate,resolvio:f.resolvio,justif:f.justif.trim(),vocero:f.vocero.trim(),relator:f.relator.trim(),personas:f.personas,
       problema:(f.problema==="Otro problema"?"Otro":f.problema)+": "+f.detalle.trim(),sectores:f.sectores.trim(),c1:f.c1.trim(),c2:f.c2.trim(),c3:f.c3.trim(),consecuencias:f.consecuencias.trim(),
       poblacion:f.poblacion.join("; "),s1:f.s1.trim(),s2:f.s2.trim(),s3:f.s3.trim(),gobernacion:f.gobernacion.trim(),entidades:f.entidades.join("; "),junta:f.junta.trim(),mensaje:f.mensaje.trim()});

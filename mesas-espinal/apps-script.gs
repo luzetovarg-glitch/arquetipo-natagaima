@@ -18,7 +18,7 @@ const ID_ASISTENCIA = '1GDN9XpKMX96tqklHMCdOyRx_S0FLefC1bM6yEVTtgF4'; // archivo
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  if (!lock.tryLock(120000)) return salida({ ok: false, error: 'ocupado' }); // la página reintenta sola
   try {
     const d = JSON.parse(e.postData.contents);
     const ahora = new Date();
@@ -59,6 +59,7 @@ function doPost(e) {
   } catch (err) {
     return salida({ ok: false, error: String(err) });
   } finally {
+    SpreadsheetApp.flush(); // termina de escribir ANTES de soltar el turno (evita que un voto pise a otro)
     lock.releaseLock();
   }
 }
