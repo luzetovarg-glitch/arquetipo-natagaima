@@ -266,7 +266,7 @@ footer{margin-top:34px; border-top:1px solid var(--rule); padding-top:14px; colo
 </section>
 
 <footer>
-  Instrumento de taller, no una prueba psicom&eacute;trica: sirve para abrir la conversaci&oacute;n sobre el mensaje, no para clasificar a nadie. No se piden ni se guardan nombres de quienes responden. <span style="white-space:nowrap">Versi&oacute;n 2 &middot; 25 oct 2026</span>
+  Instrumento de taller, no una prueba psicom&eacute;trica: sirve para abrir la conversaci&oacute;n sobre el mensaje, no para clasificar a nadie. No se piden ni se guardan nombres de quienes responden. <span style="white-space:nowrap">Versi&oacute;n 2.1 &middot; 13 dic 2026</span>
 </footer>
 </div>
 
@@ -311,8 +311,13 @@ function persona(s, equipo){        // resuelve {p:primera|tercera} aunque lleve
   }
   return out;
 }
+/* Municipios que se nombran con artículo: "la Alcaldía del Líbano", no "de Líbano". */
+var CON_ARTICULO = {"libano":1, "guamo":1, "espinal":1};
+var M_SIN = CFG.m.replace(/^el\s+/i, "");
+var DE_M = (M_SIN !== CFG.m || CON_ARTICULO[M_SIN.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")]) ? "del " + M_SIN : "de " + CFG.m;
 function tx(s, equipo){
   return persona(s, equipo)
+    .replace(/\bde \{M\}/g, DE_M)
     .replace(/\{N\}/g, CFG.c).replace(/\{M\}/g, CFG.m)
     .replace(/\{(\w+)\}/g, function(_,k){ return (k in G) ? G[k] : "{"+k+"}"; });
 }
@@ -428,7 +433,7 @@ set("lblRolB", "Soy del equipo<small>Respondo sobre " + CFG.c + "</small>");
 set("hA", tx("Cómo se ve {ella}", true));
 set("hB", tx("Cómo {la} ve el equipo", true));
 var TXT_FORM = tx("El hallazgo es la diferencia entre las dos columnas: si el equipo no {la} lee igual que {ella}, hay un problema de mensaje antes de escribir el primer argumento.", true);
-var TXT_SOLO = "Se actualiza solo cada diez segundos, a medida que el equipo va respondiendo desde sus celulares. Puede dejar esta pantalla proyectada durante la reunión.";
+var TXT_SOLO = "Se actualiza solo cada pocos segundos, a medida que el equipo va respondiendo desde sus celulares. Puede dejar esta pantalla proyectada durante la reunión.";
 
 /* =========================================================
    CUESTIONARIO: se construye segun quien responde
@@ -536,6 +541,20 @@ var cA=document.getElementById("cA"), cB=document.getElementById("cB");
 var verdict=document.getElementById("verdict");
 var dot=document.getElementById("dot"), estado=document.getElementById("estado");
 var remoto=null, ROWS={candidata:{}, equipo:{}};
+/* Respuestas enviadas desde este dispositivo que la hoja todavía no devuelve: se suman al tablero
+   de inmediato y se descuentan solas cuando la hoja ya las trae (o a los cinco minutos). */
+var PEND=[];
+function conPendientes(st){
+  var out={candidata:{}, equipo:{}}, ahora=Date.now();
+  ["candidata","equipo"].forEach(function(g){ ORDER.forEach(function(k){ var v=(st[g]||{})[k]||0; if(v) out[g][k]=v; }); });
+  PEND = PEND.filter(function(p){
+    if(ahora - p.t > 300000) return false;
+    if(remoto && ((remoto[p.rol]||{})[p.key]||0) > p.base) return false;     // la hoja ya la cuenta
+    return true;
+  });
+  if(remoto){ PEND.forEach(function(p){ out[p.rol][p.key]=(out[p.rol][p.key]||0)+1; }); }
+  return out;
+}
 
 (function construir(){
   [["candidata", document.getElementById("bA")], ["equipo", document.getElementById("bB")]].forEach(function(par){
@@ -602,7 +621,7 @@ function fichaArq(k, quien){
     '<p><b>Dónde es fuerte</b><br>'+a.f+'</p><p><b>Dónde se rompe</b><br>'+a.r+'</p><p><b>Qué evidencia exige</b><br>'+a.e+'</p></div>';
 }
 function paint(){
-  var st = remoto || load();
+  var st = remoto ? conPendientes(remoto) : load();
   pintarCol("candidata", st.candidata||{}, cA);
   pintarCol("equipo", st.equipo||{}, cB);
 
@@ -661,22 +680,32 @@ function paint(){
 
 function marcaHora(ok){
   var d=new Date();
-  var hh=String(d.getHours()).padStart(2,"0"), mm=String(d.getMinutes()).padStart(2,"0");
+  var hh=String(d.getHours()).padStart(2,"0"), mm=String(d.getMinutes()).padStart(2,"0"), ss=String(d.getSeconds()).padStart(2,"0");
   dot.className = "dot" + (ok?"":" off");
-  estado.textContent = ok ? ("En vivo · actualizado "+hh+":"+mm) : "Sin conexión con la hoja · conteo de este dispositivo";
+  estado.textContent = ok ? ("En vivo · actualizado "+hh+":"+mm+":"+ss) : "Sin conexión con la hoja · conteo de este dispositivo";
 }
 
 function enviarRemoto(rol, key){
   if(!COMPARTIDO) return;
-  try{
-    var fd=new URLSearchParams();
-    fd.append(COLECTOR.entryRol, rol==="candidata" ? "La candidata" : "El equipo");   // codigos fijos de la hoja
-    fd.append(COLECTOR.entryArq, ARQ[key].clave);
-    if(COLECTOR.entryCand) fd.append(COLECTOR.entryCand, CFG.c);
+  var mismos = PEND.filter(function(p){ return p.rol===rol && p.key===key; }).length;
+  var pend = {rol:rol, key:key, base:(remoto ? ((remoto[rol]||{})[key]||0) : 0) + mismos, t:Date.now()};
+  PEND.push(pend); paint();                                   // el tablero la muestra ya, sin esperar a la hoja
+  var fd=new URLSearchParams();
+  fd.append(COLECTOR.entryRol, rol==="candidata" ? "La candidata" : "El equipo");   // codigos fijos de la hoja
+  fd.append(COLECTOR.entryArq, ARQ[key].clave);
+  if(COLECTOR.entryCand) fd.append(COLECTOR.entryCand, CFG.c);
+  var intento=0;
+  (function mandar(){
+    intento++;
     fetch(COLECTOR.post, {method:"POST", mode:"no-cors", body:fd}).then(function(){
-      setTimeout(leerHoja, 1500); setTimeout(leerHoja, 6000);
-    }).catch(function(){});
-  }catch(e){}
+      rafaga();
+    }).catch(function(){
+      if(intento<4){ setTimeout(mandar, 2500*intento); return; }
+      PEND = PEND.filter(function(p){ return p!==pend; }); paint();
+      msg.textContent="No se pudo enviar la respuesta: revise la conexión y vuelva a pulsar el botón.";
+      msg.hidden=false;
+    });
+  })();
 }
 
 function filasCSV(txt){
@@ -702,34 +731,64 @@ function porClave(n){
   }
   return null;
 }
-function leerHoja(){
+/* La hoja publicada la sirven varias copias de Google que no se actualizan al tiempo: durante minutos
+   unas devuelven la versión nueva y otras una vieja, y el tablero subía y volvía a bajar. Por eso cada
+   ronda pide varias copias y se queda con la que trae más filas (la hoja solo crece), y nunca muestra
+   menos filas que las ya vistas, salvo que todas las copias coincidan durante un minuto (hoja limpiada). */
+var FILAS_VISTAS=-1, MENOS_DESDE=0, LEYENDO=false, ULTIMA=0, RAFAGA_HASTA=0;
+function contarFilas(filas){
+  var head=filas[0].map(function(h){ return (h||"").toLowerCase(); });
+  var iRol=-1, iArq=-1, iCand=-1;
+  head.forEach(function(h,i){
+    if(iRol<0 && h.indexOf("responde")>=0) iRol=i;
+    if(iArq<0 && h.indexOf("arquetipo")>=0) iArq=i;
+    if(iCand<0 && h.indexOf("candidat")>=0 && h.indexOf("responde")<0) iCand=i;
+  });
+  if(iRol<0) iRol=1;
+  if(iArq<0) iArq=2;
+  var st={candidata:{},equipo:{}};
+  filas.slice(1).forEach(function(f){
+    var k=porClave(f[iArq]); if(!k) return;
+    if(iCand>=0 && COLECTOR.entryCand){            // separa por candidato solo si la hoja lo trae
+      if(slug(f[iCand]) !== ETIQ) return;
+    }
+    var grupo=((f[iRol]||"").toLowerCase().indexOf("candidat")>=0) ? "candidata" : "equipo";
+    st[grupo][k]=(st[grupo][k]||0)+1;
+  });
+  return st;
+}
+function leerHoja(forzar, copias){
   if(!COLECTOR.csv){ marcaHora(false); return; }
-  fetch(COLECTOR.csv + (COLECTOR.csv.indexOf("?")<0?"?":"&") + "t=" + Date.now(), {cache:"no-store"})
-    .then(function(r){ if(!r.ok) throw 0; return r.text(); })
-    .then(function(txt){
-      var filas=filasCSV(txt);
-      if(!filas.length) throw 0;
-      var head=filas[0].map(function(h){ return (h||"").toLowerCase(); });
-      var iRol=-1, iArq=-1, iCand=-1;
-      head.forEach(function(h,i){
-        if(iRol<0 && h.indexOf("responde")>=0) iRol=i;
-        if(iArq<0 && h.indexOf("arquetipo")>=0) iArq=i;
-        if(iCand<0 && h.indexOf("candidat")>=0 && h.indexOf("responde")<0) iCand=i;
-      });
-      if(iRol<0) iRol=1;
-      if(iArq<0) iArq=2;
-      var st={candidata:{},equipo:{}};
-      filas.slice(1).forEach(function(f){
-        var k=porClave(f[iArq]); if(!k) return;
-        if(iCand>=0 && COLECTOR.entryCand){            // separa por candidato solo si la hoja lo trae
-          if(slug(f[iCand]) !== ETIQ) return;
-        }
-        var grupo=((f[iRol]||"").toLowerCase().indexOf("candidat")>=0) ? "candidata" : "equipo";
-        st[grupo][k]=(st[grupo][k]||0)+1;
-      });
-      remoto=st; paint(); marcaHora(true);
-    })
-    .catch(function(){ marcaHora(false); paint(); });
+  if(LEYENDO && !forzar) return;
+  LEYENDO=true; ULTIMA=Date.now();
+  var base=COLECTOR.csv + (COLECTOR.csv.indexOf("?")<0?"?":"&") + "t=" + Date.now(), pedidos=[];
+  for(var i=0;i<(copias||3);i++){
+    pedidos.push(fetch(base+"_"+i, {cache:"no-store"})
+      .then(function(r){ if(!r.ok) throw 0; return r.text(); })
+      .then(function(txt){ var f=filasCSV(txt); return (f.length && (f[0][0]||"").indexOf("<")<0) ? f : null; })
+      .catch(function(){ return null; }));
+  }
+  Promise.all(pedidos).then(function(res){
+    LEYENDO=false;
+    var buenas=res.filter(function(f){ return !!f; });
+    if(!buenas.length){ marcaHora(false); paint(); return; }
+    var mejor=buenas[0], iguales=true;
+    buenas.forEach(function(f){ if(f.length!==buenas[0].length) iguales=false; if(f.length>mejor.length) mejor=f; });
+    var n=mejor.length-1;
+    if(n>=FILAS_VISTAS){ FILAS_VISTAS=n; MENOS_DESDE=0; remoto=contarFilas(mejor); }
+    else if(iguales && buenas.length>1){            // todas traen menos filas: o son copias viejas o la hoja se limpió
+      if(!MENOS_DESDE) MENOS_DESDE=Date.now();
+      if(Date.now()-MENOS_DESDE>60000){ FILAS_VISTAS=n; MENOS_DESDE=0; remoto=contarFilas(mejor); }
+    } else { MENOS_DESDE=0; }
+    paint(); marcaHora(true);
+  });
+}
+function rafaga(){ RAFAGA_HASTA=Date.now()+20000; setTimeout(function(){ leerHoja(true, 4); }, 900); }
+/* Ritmo de lectura: cada 3 s con el tablero proyectado o justo después de enviar; cada 12 s mientras se responde. */
+function latido(){
+  if(document.hidden) return;
+  var rapido = wrap.classList.contains("solo") || Date.now()<RAFAGA_HASTA || PEND.length>0;
+  if(Date.now()-ULTIMA >= (rapido ? 3000 : 12000)) leerHoja(false, rapido ? 4 : 2);
 }
 
 /* =========================================================
@@ -768,7 +827,7 @@ again.addEventListener("click", function(){
   window.scrollTo({top:0,behavior:"smooth"});
 });
 document.getElementById("reset").addEventListener("click", function(){
-  if(COMPARTIDO){ leerHoja(); return; }
+  if(COMPARTIDO){ leerHoja(true, 5); return; }
   try{ localStorage.removeItem(KEY); }catch(e){}
   remoto=null; paint();
 });
@@ -787,7 +846,7 @@ function modo(solo){
   tabBoard.setAttribute("aria-selected", solo ? "true" : "false");
   boardsub.textContent = solo ? TXT_SOLO : TXT_FORM;
   try{ history.replaceState(null, "", location.search + (solo ? "#tablero" : "")); }catch(e){}
-  if(solo) leerHoja();
+  if(solo && COMPARTIDO) leerHoja(true, 4);
 }
 tabForm.addEventListener("click", function(){ modo(false); });
 tabBoard.addEventListener("click", function(){ modo(true); });
@@ -843,9 +902,10 @@ modo(HASH0 === "#tablero");
 if(HASH0 === "#config"){ abrirSetup(); }
 paint();
 if(COMPARTIDO){
-  leerHoja();
-  setInterval(leerHoja, 10000);
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden) leerHoja(); });
+  RAFAGA_HASTA=Date.now()+15000;      // al abrir, lecturas seguidas hasta dar con la copia más reciente
+  leerHoja(true, 4);
+  setInterval(latido, 1000);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) leerHoja(true, 4); });
 } else {
   estado.textContent="Conteo de este dispositivo";
 }
