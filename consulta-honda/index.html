@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>¿Cómo estamos viviendo en Honda? · Consulta ciudadana</title>
+<meta name="description" content="Consulta ciudadana de Honda, Tolima. Seis preguntas cortas para conocer su opinión.">
+<style>
+  :root{
+    --tinta:#1B242C; --pizarra:#3A4750; --gris:#5F6B73; --linea:#D9D6CF; --fondo:#F5F4F1;
+    --papel:#FFFFFF; --acento:#8C6B3F; --acento-suave:#F1EBE2; --error:#A3341F; --ok:#2E6B4A;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--fondo);color:var(--tinta);font-size:18px;line-height:1.45;-webkit-text-size-adjust:100%}
+  .wrap{max-width:640px;margin:0 auto;padding:0 18px 56px}
+  header.top{padding:34px 0 22px;border-bottom:3px solid var(--tinta);margin-bottom:22px}
+  .ceja{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acento);font-weight:700;margin:0 0 12px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:33px;line-height:1.15;margin:0 0 14px;color:var(--tinta);text-wrap:balance}
+  .intro{margin:0;color:var(--pizarra);font-size:18px}
+  .aviso-prueba{display:none;background:#FFF6DA;border:1px solid #E2C766;color:#5B4A0B;border-radius:8px;padding:12px 14px;font-size:16px;margin:0 0 18px}
+  .aviso-prueba.on{display:block}
+  .pendientes{display:none;background:var(--acento-suave);border:1px solid #DCCFBD;color:var(--tinta);border-radius:8px;padding:12px 14px;font-size:16px;margin:0 0 18px}
+  .pendientes.on{display:block}
+  fieldset{border:0;margin:0 0 20px;padding:22px 20px 24px;background:var(--papel);border:1px solid var(--linea);border-radius:10px}
+  legend{float:left;width:100%;padding:0;margin:0 0 6px;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:700;color:var(--tinta)}
+  legend + *{clear:both}
+  .nota{margin:0 0 6px;color:var(--gris);font-size:16px}
+  .campo{margin-top:18px}
+  label.et{display:block;font-weight:600;font-size:18px;margin:0 0 7px;color:var(--tinta)}
+  label.et .op{font-weight:400;color:var(--gris);font-size:16px}
+  .num{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acento);font-weight:700;margin:0 0 5px}
+  input[type=text],input[type=tel],textarea{width:100%;font:inherit;font-size:18px;color:var(--tinta);background:#fff;border:1.5px solid #B9B6AE;border-radius:8px;padding:13px 14px;appearance:none;-webkit-appearance:none}
+  textarea{min-height:104px;resize:vertical;line-height:1.4}
+  input:focus-visible,textarea:focus-visible{outline:3px solid rgba(140,107,63,.35);outline-offset:1px;border-color:var(--acento)}
+  .campo.mal input,.campo.mal textarea{border-color:var(--error)}
+  .err{display:none;color:var(--error);font-size:16px;margin:7px 0 0;font-weight:600}
+  .campo.mal .err,.acepto.mal .err{display:block}
+  .acepto{background:var(--papel);border:1px solid var(--linea);border-radius:10px;padding:18px 20px;margin:0 0 20px}
+  .acepto label{display:flex;gap:14px;align-items:flex-start;font-size:16px;color:var(--pizarra);cursor:pointer}
+  .acepto input{flex:none;width:26px;height:26px;margin:2px 0 0;accent-color:var(--tinta)}
+  .acepto .resp{margin:12px 0 0 40px;font-size:15px;color:var(--gris)}
+  button.enviar{display:block;width:100%;font:inherit;font-size:19px;font-weight:700;color:#fff;background:var(--tinta);border:0;border-radius:8px;padding:17px 18px;cursor:pointer}
+  button.enviar:hover{background:#2A3741}
+  button.enviar:focus-visible{outline:3px solid rgba(140,107,63,.55);outline-offset:2px}
+  button.enviar[disabled]{opacity:.6;cursor:wait}
+  button.sec{display:block;width:100%;font:inherit;font-size:18px;font-weight:600;color:var(--tinta);background:transparent;border:1.5px solid var(--tinta);border-radius:8px;padding:14px 18px;cursor:pointer;margin-top:14px}
+  .estado{min-height:24px;margin:12px 0 0;font-size:16px;color:var(--gris);text-align:center}
+  .fin{display:none;background:var(--papel);border:1px solid var(--linea);border-top:4px solid var(--ok);border-radius:10px;padding:30px 22px;text-align:left}
+  .fin.espera{border-top-color:var(--acento)}
+  .fin h2{font-family:Georgia,"Times New Roman",serif;font-size:27px;line-height:1.2;margin:0 0 10px}
+  .fin p{margin:0 0 10px;color:var(--pizarra)}
+  footer{margin-top:26px;color:var(--gris);font-size:14px;text-align:center}
+  @media (min-width:700px){ h1{font-size:40px} header.top{padding-top:48px} }
+  @media (prefers-reduced-motion:no-preference){ html{scroll-behavior:smooth} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="ceja">Consulta ciudadana · Honda, Tolima</p>
+    <h1>¿Cómo estamos viviendo en Honda?</h1>
+    <p class="intro">Queremos conocer su opinión. Son seis preguntas cortas y toma menos de cinco minutos. No hay respuestas buenas ni malas: escriba con sus propias palabras.</p>
+  </header>
+
+  <p class="aviso-prueba" id="avisoPrueba" role="status">Página en modo de prueba: todavía no está conectada a la hoja de respuestas. Lo que se envíe queda guardado solo en este celular.</p>
+  <p class="pendientes" id="avisoPend" role="status"></p>
+
+  <form id="f" novalidate>
+    <fieldset>
+      <legend>Sus datos</legend>
+      <p class="nota">Se usan para registrar su participación y contarle los resultados.</p>
+      <div class="campo" id="c-nombre">
+        <label class="et" for="nombre">Nombre completo</label>
+        <input type="text" id="nombre" name="nombre" autocomplete="name" maxlength="90" required>
+        <p class="err">Escriba su nombre y apellido.</p>
+      </div>
+      <div class="campo" id="c-cedula">
+        <label class="et" for="cedula">Cédula</label>
+        <input type="text" id="cedula" name="cedula" inputmode="numeric" autocomplete="off" maxlength="13" required>
+        <p class="err">Escriba su número de cédula, solo con números.</p>
+      </div>
+      <div class="campo" id="c-celular">
+        <label class="et" for="celular">Celular</label>
+        <input type="tel" id="celular" name="celular" inputmode="numeric" autocomplete="tel-national" maxlength="13" required>
+        <p class="err">Escriba un celular de 10 números. Ejemplo: 310 123 4567.</p>
+      </div>
+      <div class="campo" id="c-barrio">
+        <label class="et" for="barrio">Barrio o vereda <span class="op">(opcional)</span></label>
+        <input type="text" id="barrio" name="barrio" autocomplete="off" maxlength="80">
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Sus respuestas</legend>
+      <p class="nota">Escriba lo primero que se le venga a la mente.</p>
+      <div id="preguntas"></div>
+    </fieldset>
+
+    <div class="acepto" id="c-acepto">
+      <label for="acepto">
+        <input type="checkbox" id="acepto" name="acepto" required>
+        <span>Autorizo el tratamiento de mis datos personales (nombre, cédula y celular) para registrar mi participación en esta consulta, analizar las respuestas como insumo de propuestas para Honda y contactarme sobre sus resultados. Sé que puedo pedir que los actualicen, corrijan o eliminen en cualquier momento (Ley 1581 de 2012).</span>
+      </label>
+      <p class="resp" id="resp"></p>
+      <p class="err" style="margin-left:40px">Para enviar, marque la casilla de autorización.</p>
+    </div>
+
+    <button type="submit" class="enviar" id="btn">Enviar mis respuestas</button>
+    <p class="estado" id="estado" role="status" aria-live="polite"></p>
+  </form>
+
+  <section class="fin" id="fin" tabindex="-1" aria-live="polite">
+    <h2 id="finT"></h2>
+    <p id="finP"></p>
+    <button type="button" class="sec" id="otra">Registrar a otra persona</button>
+  </section>
+
+  <footer>Consulta ciudadana de Honda, Tolima · Diciembre de 2026</footer>
+</div>
+
+<script>
+/* ===== Configuración ===== */
+// Dirección /exec de la aplicación web de Apps Script. Vacía = modo de prueba (no envía).
+const SHEETS_URL = "";
+// Responsable del tratamiento de datos y canal de contacto (se muestran bajo la autorización).
+const RESPONSABLE = "Equipo organizador de la consulta «Honda escucha a Honda»";
+const CONTACTO = "";
+
+const PREGUNTAS = [
+  "¿Cuál es el principal problema que tiene Honda actualmente?",
+  "¿Cuál es la dificultad que más afecta su vida diaria o la de su familia?",
+  "¿Qué considera que le hace falta a su barrio o vereda?",
+  "¿Qué oportunidades siente que hacen falta en Honda?",
+  "Si pudiera solucionar un solo problema de Honda, ¿cuál solucionaría?",
+  "¿Qué es lo que más le gusta de Honda y considera que se debe conservar?"
+];
+
+const $ = s => document.querySelector(s);
+const CLAVE_COLA = "consultaHondaPendientes", CLAVE_BORRADOR = "consultaHondaBorrador";
+
+/* ===== Armar preguntas ===== */
+$("#preguntas").innerHTML = PREGUNTAS.map((q,i)=>`
+  <div class="campo" id="c-p${i+1}">
+    <span class="num">Pregunta ${i+1} de ${PREGUNTAS.length}</span>
+    <label class="et" for="p${i+1}">${q}</label>
+    <textarea id="p${i+1}" name="p${i+1}" maxlength="800" required></textarea>
+    <p class="err">Escriba su respuesta. Si no sabe, puede escribir «no sé».</p>
+  </div>`).join("");
+$("#resp").textContent = "Responsable: " + RESPONSABLE + "." + (CONTACTO ? " Contacto: " + CONTACTO + "." : "");
+if(!SHEETS_URL) $("#avisoPrueba").classList.add("on");
+
+/* ===== Borrador (por si se recarga la página) ===== */
+const CAMPOS = ["nombre","cedula","celular","barrio","p1","p2","p3","p4","p5","p6"];
+function guardarBorrador(){ try{ const d={}; CAMPOS.forEach(k=>d[k]=$("#"+k).value); sessionStorage.setItem(CLAVE_BORRADOR,JSON.stringify(d)); }catch(e){} }
+function cargarBorrador(){ try{ const d=JSON.parse(sessionStorage.getItem(CLAVE_BORRADOR)||"null"); if(d) CAMPOS.forEach(k=>{ if(d[k]) $("#"+k).value=d[k]; }); }catch(e){} }
+function borrarBorrador(){ try{ sessionStorage.removeItem(CLAVE_BORRADOR); }catch(e){} }
+cargarBorrador();
+$("#f").addEventListener("input", e=>{ guardarBorrador(); const c=e.target.closest(".campo,.acepto"); if(c) c.classList.remove("mal"); });
+
+/* ===== Validación ===== */
+const soloNum = v => String(v||"").replace(/\D/g,"");
+function validar(){
+  const v = {
+    nombre: $("#nombre").value.trim().replace(/\s+/g," "),
+    cedula: soloNum($("#cedula").value),
+    celular: soloNum($("#celular").value),
+    barrio: $("#barrio").value.trim().replace(/\s+/g," ")
+  };
+  PREGUNTAS.forEach((_,i)=> v["p"+(i+1)] = $("#p"+(i+1)).value.trim());
+  const mal = [];
+  if(v.nombre.length < 5 || !/\s/.test(v.nombre)) mal.push("c-nombre");
+  if(v.cedula.length < 5 || v.cedula.length > 10) mal.push("c-cedula");
+  if(!/^3\d{9}$/.test(v.celular)) mal.push("c-celular");
+  PREGUNTAS.forEach((_,i)=>{ if(v["p"+(i+1)].length < 2) mal.push("c-p"+(i+1)); });
+  if(!$("#acepto").checked) mal.push("c-acepto");
+  document.querySelectorAll(".campo,.acepto").forEach(c=>c.classList.toggle("mal", mal.includes(c.id)));
+  return {v, mal};
+}
+
+/* ===== Envío ===== */
+function cola(){ try{ return JSON.parse(localStorage.getItem(CLAVE_COLA)||"[]"); }catch(e){ return []; } }
+function guardarCola(c){ try{ localStorage.setItem(CLAVE_COLA,JSON.stringify(c)); }catch(e){} pintarPendientes(); }
+function pintarPendientes(){
+  const n = cola().length, el = $("#avisoPend");
+  el.classList.toggle("on", n>0);
+  el.textContent = n ? (n===1 ? "Hay 1 respuesta guardada en este celular que se enviará sola cuando haya internet." : "Hay "+n+" respuestas guardadas en este celular que se enviarán solas cuando haya internet.") : "";
+}
+async function post(fila){
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 25000);
+  try{
+    const r = await fetch(SHEETS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(fila),signal:ctl.signal});
+    const j = await r.json();
+    if(!j || !j.ok) throw new Error(j && j.error || "sin respuesta");
+    return j;
+  } finally { clearTimeout(t); }
+}
+async function enviar(fila){
+  if(!SHEETS_URL) return false;
+  for(let i=0;i<3;i++){
+    try{ await post(fila); return true; }
+    catch(e){ if(i<2) await new Promise(r=>setTimeout(r,1500*(i+1))); }
+  }
+  return false;
+}
+let enviando = false;
+async function enviarPendientes(){
+  if(!SHEETS_URL || enviando) return; const c = cola(); if(!c.length) return;
+  enviando = true; const quedan = [];
+  for(const f of c){ try{ await post(f); }catch(e){ quedan.push(f); } }
+  enviando = false; guardarCola(quedan);
+}
+window.addEventListener("online", enviarPendientes);
+pintarPendientes(); enviarPendientes();
+
+$("#f").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const {v, mal} = validar();
+  if(mal.length){
+    $("#estado").textContent = "Revise los campos marcados en rojo.";
+    const el = document.getElementById(mal[0]); el.scrollIntoView({block:"center"});
+    const foco = el.querySelector("input,textarea"); if(foco) foco.focus({preventScroll:true});
+    return;
+  }
+  const fila = Object.assign({}, v, {acepto:"Sí", id: Date.now().toString(36)+Math.random().toString(36).slice(2,8)});
+  const btn = $("#btn"); btn.disabled = true; btn.textContent = "Enviando…"; $("#estado").textContent = "";
+  const ok = await enviar(fila);
+  if(!ok){ const c = cola(); c.push(fila); guardarCola(c); }
+  borrarBorrador(); $("#f").reset(); btn.disabled = false; btn.textContent = "Enviar mis respuestas";
+  $("#f").style.display = "none";
+  const fin = $("#fin"); fin.style.display = "block"; fin.classList.toggle("espera", !ok);
+  $("#finT").textContent = ok ? "Gracias. Su respuesta quedó registrada." : "Gracias. Su respuesta quedó guardada.";
+  $("#finP").textContent = ok ? "Su opinión ayuda a conocer lo que vive la gente de Honda." :
+    (SHEETS_URL ? "En este momento no hay internet. La respuesta quedó guardada en este celular y se enviará sola cuando vuelva la señal. No cierre esta página hasta entonces." :
+                  "La página está en modo de prueba: la respuesta quedó guardada solo en este celular.");
+  fin.focus(); window.scrollTo(0,0);
+});
+$("#otra").addEventListener("click", ()=>{
+  $("#fin").style.display = "none"; $("#f").style.display = "block";
+  document.querySelectorAll(".mal").forEach(c=>c.classList.remove("mal"));
+  window.scrollTo(0,0); $("#nombre").focus();
+});
+</script>
+</body>
+</html>
