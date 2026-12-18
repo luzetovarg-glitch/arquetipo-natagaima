@@ -196,10 +196,23 @@ async function post(fila){
     return j;
   } finally { clearTimeout(t); }
 }
+// Dentro de la aplicación web de Google hay un segundo camino de envío, por si el primero falla
+const NATIVO = !!(window.google && google.script && google.script.run);
+function postNativo(fila){
+  return new Promise((ok,mal)=>{
+    google.script.run
+      .withSuccessHandler(j=> (j && j.ok) ? ok(j) : mal(new Error(j && j.error || "sin respuesta")))
+      .withFailureHandler(mal).guardar(fila);
+  });
+}
+async function unEnvio(fila){
+  try{ return await post(fila); }
+  catch(e){ if(NATIVO) return await postNativo(fila); throw e; }
+}
 async function enviar(fila){
   if(!SHEETS_URL) return false;
   for(let i=0;i<3;i++){
-    try{ await post(fila); return true; }
+    try{ await unEnvio(fila); return true; }
     catch(e){ if(i<2) await new Promise(r=>setTimeout(r,1500*(i+1))); }
   }
   return false;
@@ -208,7 +221,7 @@ let enviando = false;
 async function enviarPendientes(){
   if(!SHEETS_URL || enviando) return; const c = cola(); if(!c.length) return;
   enviando = true; const quedan = [];
-  for(const f of c){ try{ await post(f); }catch(e){ quedan.push(f); } }
+  for(const f of c){ try{ await unEnvio(f); }catch(e){ quedan.push(f); } }
   enviando = false; guardarCola(quedan);
 }
 window.addEventListener("online", enviarPendientes);
